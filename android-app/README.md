@@ -4,6 +4,10 @@ This folder packages the web app as an Android app with [Capacitor](https://capa
 
 App name **Keralaravam**, package `com.sskblum.keralaravam` (change `appId` in `capacitor.config.json` before you publish, and the `namespace` / `applicationId` in `android/app/build.gradle` to match), version 2.0 (code 2).
 
+## One source for web and Android
+
+The Android app has no app code of its own. Make every change in `dev/app.html` (and the other web files at the repository root), never in `android-app/www/` or `android/app/src/main/assets/`, which are overwritten on each build. The same change then reaches the web app (after `python3 dev/build.py` and a push to GitHub Pages) and the Android app (on the next `npm run apk` or `npm run sync`). Only native settings (permissions, icons, version, app id) live under `android/`.
+
 ## One-time setup on your computer
 
 1. **Node.js** 20 or newer (you have it).
@@ -13,17 +17,16 @@ App name **Keralaravam**, package `com.sskblum.keralaravam` (change `appId` in `
 
 ## Build a debug APK (for testing on a phone)
 
-From the repository root, make sure `index.html` is up to date and `audio/` holds the MP3s (copy them from `audio_backup/` if it is empty):
+Make sure `audio/` holds the MP3s (copy them from `audio_backup/` if it is empty), then:
 
 ```bash
-python3 dev/build.py
 cd android-app
 npm run apk
 ```
 
 The file is written to `android-app/dist/keralaravam-debug.apk`. Copy it to the phone and open it (allow installs from unknown sources), or run `adb install android-app/dist/keralaravam-debug.apk`.
 
-`npm run apk` copies the web app into `www/`, runs `cap sync`, then builds with the Gradle wrapper. To only refresh the web files, use `npm run sync`.
+`npm run apk` rebuilds the web app (`python3 dev/build.py`), copies it into `www/`, runs `cap sync`, then builds with the Gradle wrapper. To only refresh the web files, use `npm run sync`.
 
 ## Build a release APK or Play Store bundle
 

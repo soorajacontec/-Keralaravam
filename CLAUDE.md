@@ -19,6 +19,7 @@ Keralaravam is a static, offline-capable PWA (Kerala festival sounds: melams, am
 - `dev/loops.json` holds loop start/length points for each built-in recording in `audio/`. Built-in melams are split into four kaalams (slow to fast), for example `panchari-k1.mp3` to `panchari-k4.mp3`.
 - `dev/info.py` holds the melam info texts (English and Malayalam). It is reference only and is not used by the build, so the live texts are inside `app.html`.
 - `sw.js` is the service worker: cache-first app shell, network-first navigation, stale-while-revalidate for Google Fonts. The `SHELL` list is a precache list of every file needed offline.
+- `android-app/` is a Capacitor wrapper with no app code of its own. `npm run sync` / `npm run apk` there runs `dev/build.py` and copies the root web files into `android-app/www/`. So every app change goes in `dev/app.html` and reaches both web and Android. Never edit `android-app/www/` or `android/app/src/main/assets/` (both are generated).
 - Ambience sounds, electronic melams, icons and animations are synthesized in the app (Web Audio). Uploads and recordings are analysed, looped and MP3-encoded in the browser with `vendor/lame.min.js` (lamejs).
 
 ## Required steps when changing things
