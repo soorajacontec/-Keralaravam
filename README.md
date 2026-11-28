@@ -6,7 +6,9 @@
 
 > കേരളത്തിലെ ഉത്സവത്തിന്റെ ശബ്ദം നിങ്ങളുടെ ഫോണിൽ: പഞ്ചവാദ്യം, പാണ്ടി-പഞ്ചാരി മേളങ്ങൾ, തായമ്പക തുടങ്ങി 100 മേളങ്ങളും ക്ഷേത്രകലകളും, ഉത്സവ അന്തരീക്ഷവും ഉത്സവ കലണ്ടറും.
 
-**Live app:** `https://soorajacontec.github.io/keralaravam/` (replace after you switch on GitHub Pages, see below)
+**Live app:** https://soorajacontec.github.io/-Keralaravam/
+
+**Android app:** build the APK from `android-app/` (see [Android app](#android-app) below).
 
 <table>
   <tr>
@@ -50,6 +52,7 @@
 - Practice: slow a recorded kaalam to 50–90% without changing its pitch; click track and big beat counter for electronic melams.
 - Sleep routine with gentle fade-out, wake-up with Temple dawn.
 - My mixes, the Festival screen (full screen, for a TV or function), fifteen visualiser animations (Pookalam, Nilavilakku, Chenda ripples, Kolam, Nettipattam, Vedikkettu, Muthukuda, Kayal waves, Theyyam crown, Lotus, Sun rays, Peacock feather, Karthika deepam, Monsoon rain, Night sky) plus Auto, six colour skins, light and dark themes.
+- On phones, a bottom tab bar for the main sections and a compact top bar.
 - Lock-screen controls, a floating mini window and "Try next" suggestions.
 - Backup and restore of uploads, mixes, your YouTube links and settings to a .zip file.
 - A **Delete all my uploaded recordings** button in Your recordings.
@@ -61,6 +64,20 @@
 - **iPhone (Safari):** tap **Share → Add to Home Screen**.
 
 Once installed, the app opens from the home screen and works without internet. Live recording and the wake-up alarm work best in the installed app.
+
+## Android app
+
+`android-app/` packages the same web app as a native Android app with [Capacitor](https://capacitorjs.com). The recordings and all app files are inside the APK, so it works offline from the first launch.
+
+The Android app has no app code of its own. Every change made in `dev/app.html` reaches both the website and the Android app.
+
+```bash
+cd android-app
+npm install        # first time only
+npm run apk        # rebuilds the web app, copies it in, builds dist/keralaravam-debug.apk
+```
+
+You need Node.js 20+, a full JDK 21+ and the Android SDK. See [`android-app/README.md`](android-app/README.md) for setup, signed release builds and the Play Store bundle.
 
 ## Run it on your computer
 
@@ -89,14 +106,20 @@ dev/                   editable source and build script
   info.py              melam info texts (English and Malayalam), for reference
   build.py             rebuilds index.html from app.html, loops.json and the two video files
 .nojekyll              tells GitHub Pages to serve files exactly as they are
+android-app/           Android app (Capacitor wrapper around the web app)
+  scripts/             sync-web.mjs (rebuild + copy web app), build-apk.mjs, make-icons.py
+  android/             native Android project (permissions, icons, version)
 ```
 
 ## Making changes
 
 1. Edit `dev/app.html`.
 2. Run `python3 dev/build.py` from the repository root to rebuild `index.html`.
-3. Open `sw.js` and bump the cache name, for example `keralaravam-v68` → `keralaravam-v69`. Without this, phones that already installed the app keep the old version.
+3. Open `sw.js` and bump the cache name, for example `keralaravam-v71` → `keralaravam-v72`. Without this, phones that already installed the app keep the old version.
 4. Commit and push. GitHub Pages updates within a few minutes.
+5. For the Android app, run `npm run apk` in `android-app/`. It runs the rebuild itself. Raise `versionCode` and `versionName` in `android-app/android/app/build.gradle` for each release.
+
+Never edit `index.html`, `android-app/www/` or the Android `assets/` folder directly, because the builds overwrite them.
 
 To add or change a built-in YouTube link, edit `dev/videos.json` (melams) or `dev/ambvideos.json` (ambience sounds). Each entry is `{"v": "<11-character video ID>", "t": "<title>", "c": "<channel>"}`, keyed by the melam or sound id. In the app, **Verify** (in the Your YouTube panels) checks that a link still works and that its owner allows embedding.
 
