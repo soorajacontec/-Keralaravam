@@ -2,7 +2,7 @@
 
 This folder packages the web app as an Android app with [Capacitor](https://capacitorjs.com). The web files (`index.html`, `sw.js`, the manifest, `icons/`, `vendor/` and `audio/`) are copied into the app, so it runs offline from the first launch and does not need GitHub Pages.
 
-App name **Keralaravam**, package `com.sskblum.keralaravam` (change `appId` in `capacitor.config.json` before you publish, and the `namespace` / `applicationId` in `android/app/build.gradle` to match), version 2.0 (code 2).
+App name **Keralaravam 2.0**, package `com.sskblum.keralaravam` (change `appId` in `capacitor.config.json` before you publish, and the `namespace` / `applicationId` in `android/app/build.gradle` to match), version 2.0 (code 2).
 
 ## One source for web and Android
 

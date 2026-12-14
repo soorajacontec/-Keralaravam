@@ -351,7 +351,7 @@ html[lang="ml"] body{line-height:1.6}
   transform:scale(calc(1 - var(--d)*.17));opacity:calc(1 - var(--d)*.5);transition:border-color .25s,box-shadow .25s;-webkit-tap-highlight-color:transparent;user-select:none}
 .mc.cur{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 8px 22px -12px var(--accent)}
 .mc .mc-art{width:118px;margin:0 auto 2px;pointer-events:none}
-.mcar .mc:not(.cur) .mc-art *{animation-play-state:paused!important}
+.mcar .mc:not(.cur.live) .mc-art *{animation-play-state:paused!important}
 .mc.cur.live .mc-art{animation:mc-bob 1.6s ease-in-out infinite}
 @keyframes mc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .mc-n{overflow-wrap:anywhere;hyphens:auto;font-family:var(--font-display);font-weight:800;font-size:1.02rem;line-height:1.15;text-wrap:balance;min-height:2.3em;display:flex;align-items:center}
@@ -415,6 +415,7 @@ html[lang="ml"] .cal-m{letter-spacing:0;font-size:.9rem}
 .mini-thumb{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:3px;display:grid;place-items:center;cursor:pointer;overflow:hidden}
 .mini-thumb .info-art{width:40px;margin:0}
 .mini:not(.live) .mini-thumb .info-art *{animation-play-state:paused!important}
+body:not(.playing) .preset .info-art *{animation-play-state:paused!important}
 .mini .mini-pip{width:40px;height:40px;color:var(--muted)}
 .mini .mini-pip svg{width:20px;height:20px}
 .sugg{position:fixed;left:10px;right:10px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:21;display:flex;align-items:stretch;gap:0;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r-md);box-shadow:0 12px 32px -10px hsl(0 0% 0% / .45);overflow:hidden;animation:sugg-in .45s cubic-bezier(.2,.8,.2,1)}
@@ -1824,9 +1825,15 @@ function decode(ab){return new Promise((res,rej)=>{const pr=ctx.decodeAudioData(
 function loadBuf(it){
   if(BUFS[it.key])return Promise.resolve(BUFS[it.key]);
   if(LOADING[it.key])return LOADING[it.key];
-  return LOADING[it.key]=(async()=>{const emb=window.KR_AUDIO&&window.KR_AUDIO[it.key];
+  return LOADING[it.key]=(async()=>{try{const emb=window.KR_AUDIO&&window.KR_AUDIO[it.key];
     const ab=it.blob?await it.blob.arrayBuffer():emb?b64ToBuf(emb):await (await fetch(it.file)).arrayBuffer();
-    return BUFS[it.key]=await decode(ab)})();
+    const buf=await decode(ab);trimBufs(it.key);return BUFS[it.key]=buf}finally{delete LOADING[it.key]}})();
+}
+// memory: decoded audio is large, so keep about 80 MB; the current melam and ambience are never dropped
+function trimBufs(adding){
+  const keep=new Set([adding,...recList(P).map(x=>x.key)]),size=b=>b.length*b.numberOfChannels*4;
+  let total=Object.values(BUFS).reduce((n,b)=>n+size(b),0);
+  for(const k of Object.keys(BUFS)){if(total<=80e6)break;if(keep.has(k)||k.startsWith('amb-'))continue;total-=size(BUFS[k]);delete BUFS[k]}
 }
 function prepareRec(p){return Promise.all(recList(p).filter(it=>it.type==='buf').map(loadBuf))}
 const SURL={};
@@ -2085,6 +2092,7 @@ const ICON={
 let loading=false;
 function setLoading(v){loading=v;renderPlay()}
 function renderPlay(){
+  document.body.classList.toggle('playing',playing);try{carLive()}catch(e){}
   [$('#playBtn'),$('#miniPlay')].forEach(b=>{b.innerHTML=loading?ICON.load:playing?ICON.pause:ICON.play;b.dataset.loading=loading?'1':'';b.setAttribute('aria-label',loading?'Tuning instruments':playing?'Pause':'Play')});
 }
 function stageLabel(st,kal){return kal?tr('Kalasam (climax)','കലാശം'):tr(`Kaalam ${st+1} of ${P.stages.length}`,`കാലം ${st+1} / ${P.stages.length}`)}
@@ -2357,7 +2365,7 @@ function vizColors(){
   VC.h=parseFloat(cs.getPropertyValue('--h'))||43;VC.s=parseFloat(cs.getPropertyValue('--s'))||70;VC.l=parseFloat(cs.getPropertyValue('--viz-l'))||44;VC.dark=VC.l>50;
   VC.fg=cs.getPropertyValue('--fg').trim();VC.line=cs.getPropertyValue('--line').trim();VC.kasavu=cs.getPropertyValue('--kasavu').trim();
 }
-function sizeCanvas(){const r=cv.getBoundingClientRect(),d=Math.min(2.5,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d))}
+function sizeCanvas(){const r=cv.getBoundingClientRect(),d=Math.min(1.75,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d))}
 const RINGS=[{n:24,r0:.66,r1:.97,band:[60,150],dh:-34,l:-6},{n:16,r0:.47,r1:.78,band:[22,60],dh:18,l:4},{n:12,r0:.3,r1:.58,band:[7,22],dh:-14,l:-2},{n:8,r0:.15,r1:.38,band:[1,7],dh:0,l:8}];
 function petal(cx,cy,a,ra,rb,w){
   g2.save();g2.translate(cx,cy);g2.rotate(a);g2.beginPath();g2.moveTo(ra,0);
@@ -2620,8 +2628,13 @@ function frame(ts){
     if(isRec()&&A.an){A.an.getByteFrequencyData(A.bins);let e=0;for(let i=1;i<8;i++)e+=A.bins[i];e/=7*255;if(e-R.lowE>.06)R.pulse=Math.max(R.pulse,.7);R.lowE=R.lowE*.6+e*.4}
   }
   if(!playing&&AS&&A.an){A.an.getByteFrequencyData(A.bins);let e=0;for(let i=1;i<8;i++)e+=A.bins[i];e/=7*255;if(e-R.lowE>.06)R.pulse=Math.max(R.pulse,.7);R.lowE=R.lowE*.6+e*.4}
-  draw(ts);requestAnimationFrame(frame);
+  // battery: 30 fps with sound, 10 fps idle, no drawing while the canvas is off screen
+  if((vizSeen||document.pictureInPictureElement)&&ts-lastDraw>=((playing||AS)?30:96)){lastDraw=ts;draw(ts)}
+  // with no sound, don't ask the screen for a frame 60 times a second
+  if(playing||AS||PR.mode)requestAnimationFrame(frame);else setTimeout(()=>requestAnimationFrame(frame),90);
 }
+let lastDraw=0,vizSeen=true;
+if(window.IntersectionObserver)new IntersectionObserver(es=>{vizSeen=es[es.length-1].isIntersecting}).observe(cv);
 function renderViz(){
   const g=$('#vizGrid');if(!g)return;g.innerHTML='';
   VIZ.forEach(v=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=tr(...VIZ_N[v]);if(v==='auto')b.className='wide';b.setAttribute('aria-pressed',S.viz===v);
@@ -3081,7 +3094,7 @@ async function prStart(){
     const buf=await loadBuf(it.type==='buf'?it:{key:it.key||('s-'+it.id),blob:it.blob,file:it.file});
     const from=it.type==='buf'?it.loopStart:Math.max(0,(it.start||0)+.5),len=it.type==='buf'?it.len:Math.min(30,(it.len||30)-1),rate=S.prSpeed/100,ck=(it.key||it.id)+'@'+S.prSpeed;
     let b=PR.cache[ck];
-    if(!b){if(rate>=.999){b=buf}else{$('#prStat').textContent=tr('Preparing slow version…','പതുക്കെയുള്ള പതിപ്പ് തയ്യാറാക്കുന്നു…');b=await tstretch(buf,from,len,rate);PR.cache[ck]=b}}
+    if(!b){if(rate>=.999){b=buf}else{$('#prStat').textContent=tr('Preparing slow version…','പതുക്കെയുള്ള പതിപ്പ് തയ്യാറാക്കുന്നു…');b=await tstretch(buf,from,len,rate);PR.cache={[ck]:b}}}
     const src=ctx.createBufferSource();src.buffer=b;src.loop=true;
     if(b===buf){src.loopStart=from;src.loopEnd=from+len}
     const g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.85,ctx.currentTime+.15);src.connect(g);g.connect(A.master);
@@ -3138,7 +3151,10 @@ function bgPlay(){if(PR.mode==='rec')return;if(!playing)play()}
 function bgPause(){if(PR.mode==='rec'){prStop();return}if(playing)stop();else if(AS)ambStop()}
 if('mediaSession' in navigator){const ms=navigator.mediaSession;
   [['play',bgPlay],['pause',bgPause],['stop',()=>{if(playing)stop();if(AS)ambStop();if(PR.mode)prStop()}],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
-setInterval(()=>{if(bgActive())bgMedia();else bgKeep(false)},4000);
+let idleSince=0;
+setInterval(()=>{if(bgActive()){idleSince=0;bgMedia();return}
+  bgKeep(false);if(!idleSince)idleSince=Date.now();
+  else if(ctx&&ctx.state==='running'&&!PR.busy&&!starting&&!AMBS.starting&&Date.now()-idleSince>30000)ctx.suspend().catch(()=>{})},4000);
 
 /* floating mini window (Picture-in-Picture of a small animated card) */
 const PIP_OK=!!(document.pictureInPictureEnabled&&HTMLCanvasElement.prototype.captureStream&&HTMLVideoElement.prototype.requestPictureInPicture);
@@ -3657,7 +3673,7 @@ function seekUpdate(ts){
   rg.addEventListener('change',()=>{let d=0;try{d=YTS.pl.getDuration()||0;if(d)YTS.pl.seekTo(rg.value/1000*d,true)}catch(e){}SPEC.drag=false});
   rg.addEventListener('pointerup',()=>{SPEC.drag=false});
   rg.setAttribute('aria-label','Seek');})();
-function specSet(on){const c=$('#ytSpec');if(!c)return;c.hidden=!on;$('#ytSeek').hidden=!on;if(on&&!SPEC.on){SPEC.on=true;SPEC.raf=requestAnimationFrame(specDraw)}else if(!on){SPEC.on=false;cancelAnimationFrame(SPEC.raf)}}
+function specSet(on){const c=$('#ytSpec');if(!c)return;c.hidden=!on;$('#ytSeek').hidden=!on;if(on&&!SPEC.on){SPEC.on=true;SPEC.raf=requestAnimationFrame(specDraw)}else if(!on){SPEC.on=false;cancelAnimationFrame(SPEC.raf);clearTimeout(SPEC.to)}}
 function specDraw(ts){
   if(!SPEC.on)return;seekUpdate(ts);
   const c=$('#ytSpec'),d=Math.min(2,devicePixelRatio||1),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);
@@ -3672,7 +3688,9 @@ function specDraw(ts){
       g.fillStyle=`hsl(${VC.h+f*40-10} ${Math.min(90,VC.s+8)}% ${VC.dark?Math.min(72,VC.l+8):VC.l}%)`;
       const x=i*gap+(gap-bw)/2,r=bw/2;g.beginPath();g.moveTo(x,h);g.lineTo(x,h-bh+r);g.arc(x+r,h-bh+r,r,Math.PI,0);g.lineTo(x+bw,h);g.fill()}
   }
-  SPEC.raf=requestAnimationFrame(specDraw);
+  // paused and the bars have settled: redraw a few times a second only
+  clearTimeout(SPEC.to);
+  if(playing&&YTS.on||SPEC.lvl>.1)SPEC.raf=requestAnimationFrame(specDraw);else SPEC.to=setTimeout(()=>{SPEC.raf=requestAnimationFrame(specDraw)},250);
 }
 function ytUI(){
   const on=isYT(),box=$('#ytBox');if(!box)return;box.hidden=!on;if(!on){ytMsg('');specSet(false);return}

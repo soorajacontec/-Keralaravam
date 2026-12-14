@@ -53,10 +53,18 @@
 - Sleep routine with gentle fade-out, wake-up with Temple dawn.
 - My mixes, the Festival screen (full screen, for a TV or function), fifteen visualiser animations (Pookalam, Nilavilakku, Chenda ripples, Kolam, Nettipattam, Vedikkettu, Muthukuda, Kayal waves, Theyyam crown, Lotus, Sun rays, Peacock feather, Karthika deepam, Monsoon rain, Night sky) plus Auto, six colour skins, light and dark themes.
 - On phones, a bottom tab bar for the main sections and a compact top bar.
+- The top bar stays on screen while you scroll.
 - Lock-screen controls, a floating mini window and "Try next" suggestions.
 - Backup and restore of uploads, mixes, your YouTube links and settings to a .zip file.
 - A **Delete all my uploaded recordings** button in Your recordings.
 - Built-in "How to use" guide (the ? button) and About page (tap the logo).
+
+## Battery and memory
+
+- The main animation draws at about 30 frames a second with sound and 10 when idle, and stops when it is scrolled off screen.
+- Melam card art moves only while something is playing.
+- Older decoded recordings are freed from memory once they pass about 80 MB.
+- The audio engine goes to sleep after 30 seconds of silence.
 
 ## Install on a phone
 
@@ -69,7 +77,7 @@ Once installed, the app opens from the home screen and works without internet. L
 
 `android-app/` packages the same web app as a native Android app with [Capacitor](https://capacitorjs.com). The recordings and all app files are inside the APK, so it works offline from the first launch.
 
-The Android app has no app code of its own. Every change made in `dev/app.html` reaches both the website and the Android app.
+It installs as **Keralaravam 2.0**. The Android app has no app code of its own. Every change made in `dev/app.html` reaches both the website and the Android app.
 
 ```bash
 cd android-app
@@ -115,7 +123,7 @@ android-app/           Android app (Capacitor wrapper around the web app)
 
 1. Edit `dev/app.html`.
 2. Run `python3 dev/build.py` from the repository root to rebuild `index.html`.
-3. Open `sw.js` and bump the cache name, for example `keralaravam-v71` → `keralaravam-v72`. Without this, phones that already installed the app keep the old version.
+3. Open `sw.js` and bump the cache name, for example `keralaravam-v73` → `keralaravam-v74`. Without this, phones that already installed the app keep the old version.
 4. Commit and push. GitHub Pages updates within a few minutes.
 5. For the Android app, run `npm run apk` in `android-app/`. It runs the rebuild itself. Raise `versionCode` and `versionName` in `android-app/android/app/build.gradle` for each release.
 
