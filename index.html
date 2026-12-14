@@ -116,11 +116,16 @@ button{cursor:pointer}
   .pill-btn#installBtn{height:36px;padding-inline:12px;font-size:.8rem}
 }
 
+/* The top bar stays on screen while the page scrolls */
+.top{position:sticky;top:0;z-index:19;background:var(--bg);margin-inline:-16px;padding-inline:16px}
+@media (min-width:960px){.top{margin-inline:-28px;padding-inline:28px}}
+html{scroll-padding-top:var(--toph,0px)}
+
 /* Layout */
 .layout{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:960px){
   .layout{grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:28px;align-items:start}
-  .player{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+  .player{position:sticky;top:calc(var(--toph,0px) + 12px)}
 }
 
 /* Player */
@@ -3342,12 +3347,13 @@ function renderHelp(){
     box.appendChild(d)});
   $('#helpBtn').classList.toggle('new',!S.helpSeen);
 }
+new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px')).observe($('.top'),{box:'border-box'});
 function helpShow(sel){
   $('#helpSheet').hidden=true;let t=document.querySelector(sel);if(!t)return;
   const tabEl=t.closest('[data-tab]');if(tabEl)setTab(tabEl.dataset.tab,false);
   const isHead=/(H|Sec)$/.test(t.id||''),panel=t.closest('.panel-head')?t.closest('.panel'):null,el=panel||t,extra=[];
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const mini=$('#mini'),mh=mini&&getComputedStyle(mini).display!=='none'?mini.offsetHeight:0,vh=innerHeight-mh,pad=14,r=el.getBoundingClientRect();
+    const mini=$('#mini'),mh=mini&&getComputedStyle(mini).display!=='none'?mini.offsetHeight:0,vh=innerHeight-mh,pad=$('.top').offsetHeight+14,r=el.getBoundingClientRect();
     // panels land with their heading just below the top; small controls land in the middle of the visible area
     let y=isHead||r.height>vh*.6?scrollY+r.top-pad:scrollY+r.top-(vh-r.height)/2;
     y=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));
